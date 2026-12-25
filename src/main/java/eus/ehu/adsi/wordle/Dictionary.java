@@ -37,7 +37,10 @@ public class Dictionary {
         return words.contains(normalize(word));
     }
 
-    public String randomWord() {
+    public String randomWord(long seed, boolean seedPasatu) {
+    	if (seedPasatu) {
+    		return words.get(new Random(seed).nextInt(words.size()));
+    	}
         return words.get(random.nextInt(words.size()));
     }
 

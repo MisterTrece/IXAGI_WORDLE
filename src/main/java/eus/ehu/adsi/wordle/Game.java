@@ -1,5 +1,6 @@
 package eus.ehu.adsi.wordle;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -8,10 +9,12 @@ public class Game {
 
     public static final int WORD_LENGTH = 5;
     public static final int MAX_ATTEMPTS = 6;
+    public static final int DEFAULT_MODE_ID = 1;
 
     private final Dictionary dictionary;
     private final WordEvaluator evaluator;
     private final int maxAttempts;
+    private final int idModua;
     private final List<Attempt> attempts;
 
     private String targetWord;
@@ -19,24 +22,33 @@ public class Game {
     private boolean won;
 
     public Game(Dictionary dictionary) {
-        this(dictionary, new WordEvaluator(), MAX_ATTEMPTS);
+        this(dictionary, new WordEvaluator(), MAX_ATTEMPTS, DEFAULT_MODE_ID);
     }
 
     public Game(Dictionary dictionary, int maxAttempts) {
-        this(dictionary, new WordEvaluator(), maxAttempts);
+        this(dictionary, new WordEvaluator(), maxAttempts, DEFAULT_MODE_ID);
+    }
+
+    public Game(Dictionary dictionary, int maxAttempts, int idModua) {
+        this(dictionary, new WordEvaluator(), maxAttempts, idModua);
     }
 
     public Game(Dictionary dictionary, WordEvaluator evaluator) {
-        this(dictionary, evaluator, MAX_ATTEMPTS);
+        this(dictionary, evaluator, MAX_ATTEMPTS, DEFAULT_MODE_ID);
     }
 
     public Game(Dictionary dictionary, WordEvaluator evaluator, int maxAttempts) {
+        this(dictionary, evaluator, maxAttempts, DEFAULT_MODE_ID);
+    }
+
+    public Game(Dictionary dictionary, WordEvaluator evaluator, int maxAttempts, int idModua) {
         if (maxAttempts <= 0) {
             throw new IllegalArgumentException("maxAttempts debe ser mayor que 0");
         }
         this.dictionary = dictionary;
         this.evaluator = evaluator;
         this.maxAttempts = maxAttempts;
+        this.idModua = idModua;
         this.attempts = new ArrayList<>();
         startNewGame();
     }
@@ -73,10 +85,24 @@ public class Game {
     }
 
     public void startNewGame() {
-        targetWord = dictionary.randomWord();
+    	boolean seedPasatu;
+    	if(idModua == 1) {
+    		LocalDate gaur = LocalDate.now();
+    		long seed = gaur.toEpochDay(); //para sacar la seed de hoy
+    		seedPasatu = true;
+    		targetWord = dictionary.randomWord(seed, seedPasatu);
+    		System.out.println(targetWord);
+    	}else {
+    		targetWord = dictionary.randomWord(0, false);
+    	}
+    	
         attempts.clear();
         finished = false;
         won = false;
+    }
+
+    public int getIdModua() {
+        return idModua;
     }
 
     public int getMaxAttempts() {

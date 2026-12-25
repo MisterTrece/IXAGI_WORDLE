@@ -88,6 +88,7 @@ public class WordleApp {
         int maxAttempts = (modua != null && modua.getSaiakera() > 0)
                 ? modua.getSaiakera()
                 : Game.MAX_ATTEMPTS;
-        return new Game(dictionary, maxAttempts);
+        		
+        return new Game(dictionary, maxAttempts, modua.getIdModua());
     }
 }
