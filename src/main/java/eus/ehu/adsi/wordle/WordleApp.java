@@ -2,6 +2,7 @@ package eus.ehu.adsi.wordle;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 
 public class WordleApp {
 
@@ -43,17 +44,10 @@ public class WordleApp {
     }
 
     private static void openMainMenu(Dictionary dictionary) {
-        Runnable launchGame = () -> {
-            Game game = new Game(dictionary);
-            WordleFrame frame = new WordleFrame(game);
-            frame.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-            frame.setVisible(true);
-        };
-
         MainMenuFrame menu = new MainMenuFrame(
-                launchGame, // EGUNEKO HITZA
-                launchGame, // MODU 2
-                launchGame, // MODU 3
+                () -> launchMode(dictionary, 1), // EGUNEKO HITZA
+                () -> launchMode(dictionary, 2), // LASTERKETA MODUA
+                () -> launchMode(dictionary, 3), // PRAKTIKA MODUA
                 () -> JOptionPane.showMessageDialog(
                         null,
                         "Erronkak ikusi pantaila geroago gehituko da.",
@@ -80,5 +74,20 @@ public class WordleApp {
                 )
         );
         menu.setVisible(true);
+    }
+
+    private static void launchMode(Dictionary dictionary, int idModua) {
+        JokuModu modua = Sistema.getInstance().lortuJokuModua(idModua);
+        Game game = createGameForMode(dictionary, modua);
+        WordleFrame frame = new WordleFrame(game, modua, () -> openMainMenu(dictionary));
+        frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        frame.setVisible(true);
+    }
+
+    private static Game createGameForMode(Dictionary dictionary, JokuModu modua) {
+        int maxAttempts = (modua != null && modua.getSaiakera() > 0)
+                ? modua.getSaiakera()
+                : Game.MAX_ATTEMPTS;
+        return new Game(dictionary, maxAttempts);
     }
 }

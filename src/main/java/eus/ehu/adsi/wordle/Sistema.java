@@ -6,8 +6,16 @@ public class Sistema {
 
     private static Sistema instance;
 
+    private final ErabiltzaileKud erabiltzaileKud;
+    private final JokuModuKud jokuModuKud;
+    private final PartidaKud partidaKud;
+    private final ErronkaKud erronkaKud;
+
     private Sistema() {
-        // TODO: inicializar ErabiltzaileKud, JokuModuKud, PartidaKud, ErronkaKud
+        this.erabiltzaileKud = new ErabiltzaileKud();
+        this.jokuModuKud = new JokuModuKud();
+        this.partidaKud = new PartidaKud();
+        this.erronkaKud = new ErronkaKud();
     }
 
     public static Sistema getInstance() {
@@ -19,13 +27,16 @@ public class Sistema {
 
     // --- Jolas moduak / Partida ---
 
+    public JokuModu lortuJokuModua(int idModua) {
+        return jokuModuKud.lortuJokuModua(idModua);
+    }
+
     public String aukeratuModua(int idModua) {
-        // Diagrama: JSON1
-        return "{}";
+        return jokuModuKud.aukeratuModua(idModua);
     }
 
     public void gordeDatuak(String json3, String email, int idModua, Date data) {
-        // TODO: delegar en PartidaKud
+        partidaKud.gordeDatuak(json3, email, idModua, data);
     }
 
     // --- Erronkak ---
@@ -37,21 +48,19 @@ public class Sistema {
             int saiakeraKop,
             Date epemuga
     ) {
-        // TODO: delegar en ErronkaKud
+        erronkaKud.erronkaSortu(emailSortzaile, emailHartzaile, hitza, saiakeraKop, epemuga);
     }
 
     public void erronkaOnartu(int idErronka) {
-        // TODO: delegar en ErronkaKud
+        erronkaKud.erronkaOnartu(idErronka);
     }
 
-    public Object[] zainDaudenErronkakKontsultatu(String emailHartzaile, Date unekoDataOrdua) {
-        // Diagrama: Erronkalnfo[] (cambia Object[] por ErronkaInfo[] cuando crees la clase)
-        return new Object[0];
+    public ErronkaInfo[] zainDaudenErronkakKontsultatu(String emailHartzaile, Date unekoDataOrdua) {
+        return new ErronkaInfo[0];
     }
 
-    public Object[] zainDaudenErronkakLortu(String emailHartzaile, Date unekoDataOrdua) {
-        // Diagrama: Erronkalnfo[]
-        return new Object[0];
+    public ErronkaInfo[] zainDaudenErronkakLortu(String emailHartzaile, Date unekoDataOrdua) {
+        return new ErronkaInfo[0];
     }
 
     // --- Erabiltzaileak ---
@@ -66,44 +75,46 @@ public class Sistema {
             String galdera,
             String erantzuna
     ) {
-        // TODO: delegar en ErabiltzaileKud
+        erabiltzaileKud.erabiltzaileSortu(
+                emaila, izena, abizena, kontuarenSorrera, admin, pasahitza, galdera, erantzuna
+        );
     }
 
     public void identifikatu(String emaila, String pasahitza) {
-        // TODO: delegar en ErabiltzaileKud
+        erabiltzaileKud.konprobatuPasahitza(emaila, pasahitza);
     }
 
     public void berreskuratuPasahitza(String emaila, String erantzuna) {
-        // TODO: delegar en ErabiltzaileKud
+        erabiltzaileKud.lortuPasahitza(emaila, erantzuna);
     }
 
     public void desgaituErabiltzaile(String emaila) {
-        // TODO: delegar en ErabiltzaileKud
+        erabiltzaileKud.desgaituErabiltzaile(emaila);
     }
 
     public void aldatuPasahitza(String emaila, String pasahitzaOld, String pasahitzaNew) {
-        // TODO: delegar en ErabiltzaileKud
+        erabiltzaileKud.aldatuPasahitza(emaila, pasahitzaNew);
     }
 
     public String erabiltzaileDatuak(String emaila) {
-        // Diagrama: JSON6
-        return "{}";
+        String datuak = erabiltzaileKud.lortuDatuak(emaila);
+        return datuak != null ? datuak : "{}";
     }
 
     // --- Estatistikak ---
 
     public String EHDatuakLortu(String email, int idModua) {
-        // Diagrama: JSON4
-        return "{}";
+        String datuak = partidaKud.EHDatuakLortu(email, idModua);
+        return datuak != null ? datuak : "{}";
     }
 
     public String estatistikakLortu(String email, int idModua) {
-        // Diagrama: JSON4
-        return "{}";
+        String datuak = erabiltzaileKud.estatistikakLortu(email, idModua);
+        return datuak != null ? datuak : "{}";
     }
 
     public String estatistikaGlobalakLortu(int idModua) {
-        // Diagrama: JSON5
-        return "{}";
+        String datuak = erabiltzaileKud.estatistikaGlobalJokalariakLortu(idModua);
+        return datuak != null ? datuak : "{}";
     }
 }

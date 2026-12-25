@@ -11,6 +11,7 @@ public class Game {
 
     private final Dictionary dictionary;
     private final WordEvaluator evaluator;
+    private final int maxAttempts;
     private final List<Attempt> attempts;
 
     private String targetWord;
@@ -18,12 +19,24 @@ public class Game {
     private boolean won;
 
     public Game(Dictionary dictionary) {
-        this(dictionary, new WordEvaluator());
+        this(dictionary, new WordEvaluator(), MAX_ATTEMPTS);
+    }
+
+    public Game(Dictionary dictionary, int maxAttempts) {
+        this(dictionary, new WordEvaluator(), maxAttempts);
     }
 
     public Game(Dictionary dictionary, WordEvaluator evaluator) {
+        this(dictionary, evaluator, MAX_ATTEMPTS);
+    }
+
+    public Game(Dictionary dictionary, WordEvaluator evaluator, int maxAttempts) {
+        if (maxAttempts <= 0) {
+            throw new IllegalArgumentException("maxAttempts debe ser mayor que 0");
+        }
         this.dictionary = dictionary;
         this.evaluator = evaluator;
+        this.maxAttempts = maxAttempts;
         this.attempts = new ArrayList<>();
         startNewGame();
     }
@@ -52,7 +65,7 @@ public class Game {
         if (normalizedWord.equals(targetWord)) {
             won = true;
             finished = true;
-        } else if (attempts.size() == MAX_ATTEMPTS) {
+        } else if (attempts.size() == maxAttempts) {
             finished = true;
         }
 
@@ -66,12 +79,16 @@ public class Game {
         won = false;
     }
 
+    public int getMaxAttempts() {
+        return maxAttempts;
+    }
+
     public List<Attempt> getAttempts() {
         return List.copyOf(attempts);
     }
 
     public int getRemainingAttempts() {
-        return MAX_ATTEMPTS - attempts.size();
+        return maxAttempts - attempts.size();
     }
 
     public boolean isFinished() {

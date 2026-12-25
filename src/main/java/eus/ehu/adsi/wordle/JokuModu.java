@@ -2,7 +2,7 @@ package eus.ehu.adsi.wordle;
 
 import java.util.Objects;
 
-public class JokuModu {
+public abstract class JokuModu {
 
     private final int idModua;
     private final int saiakeraKopuruMaximoa;

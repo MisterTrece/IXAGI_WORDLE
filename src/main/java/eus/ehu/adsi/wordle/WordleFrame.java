@@ -5,7 +5,9 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,7 +18,8 @@ public class WordleFrame extends JFrame {
     private static final Color GREEN_COLOR = new Color(122, 162, 92);
     private static final Color ORANGE_COLOR = new Color(230, 145, 45);
     private static final Color ABSENT_COLOR = new Color(95, 99, 102);
-    private static final Color EMPTY_CELL_BG = new Color(25, 25, 25);
+    private static final Color EMPTY_CELL_BG = new Color(15, 15, 15);
+    private static final Color ACTIVE_BORDER = new Color(124, 77, 255);
     private static final Color KEY_DEFAULT_BG = new Color(204, 210, 216);
     private static final Color INK_BLACK = new Color(15, 15, 15);
 
@@ -29,6 +32,8 @@ public class WordleFrame extends JFrame {
     };
 
     private final Game game;
+    private final JokuModu jokuModu;
+    private final int maxAttempts;
     private final Runnable onBack;
 
     private final TileLabel[][] cells;
@@ -39,22 +44,36 @@ public class WordleFrame extends JFrame {
     private final StringBuilder currentGuess = new StringBuilder();
     private JButton newGameButton;
     private JLabel message;
+    private JPanel timerBox;
+    private StopwatchPanel stopwatchPanel;
+    private JLabel timerLabel;
+    private Timer countdownTimer;
+    private int remainingSeconds;
+    private boolean timedOut;
     private KeyEventDispatcher keyDispatcher;
 
     public WordleFrame(Game game) {
-        this(game, null);
+        this(game, null, null);
     }
 
     public WordleFrame(Game game, Runnable onBack) {
+        this(game, null, onBack);
+    }
+
+    public WordleFrame(Game game, JokuModu jokuModu, Runnable onBack) {
         this.game = game;
+        this.jokuModu = jokuModu;
+        this.maxAttempts = (jokuModu != null && jokuModu.getSaiakera() > 0)
+                ? jokuModu.getSaiakera()
+                : game.getMaxAttempts();
         this.onBack = onBack;
-        this.cells = new TileLabel[Game.MAX_ATTEMPTS][Game.WORD_LENGTH];
+        this.cells = new TileLabel[maxAttempts][Game.WORD_LENGTH];
 
         priority.put(LetterResult.ABSENT, 1);
         priority.put(LetterResult.PRESENT, 2);
         priority.put(LetterResult.CORRECT, 3);
 
-        setTitle("Wordle - Eguneko Hitza");
+        setTitle("Wordle - " + modeTitle());
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setResizable(false);
 
@@ -67,24 +86,52 @@ public class WordleFrame extends JFrame {
         content.add(createBottomArea(), BorderLayout.SOUTH);
 
         setContentPane(content);
+        highlightActiveCell();
         installPhysicalKeyboardListener();
         installCleanupOnClose();
+        initTimerIfNeeded();
 
         pack();
-        setMinimumSize(new Dimension(540, 600));
+        setMinimumSize(new Dimension(560, 620));
         setLocationRelativeTo(null);
+    }
+
+    private String modeTitle() {
+        if (jokuModu == null) {
+            return "Eguneko Hitza";
+        }
+        return switch (jokuModu.getIdModua()) {
+            case 1 -> "Eguneko Hitza";
+            case 2 -> "Lasterketa Modua";
+            case 3 -> "Praktika Modua";
+            default -> "Modua " + jokuModu.getIdModua();
+        };
     }
 
     private JComponent createHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JLabel title = new JLabel("EGUNEKO HITZA", SwingConstants.CENTER);
+        JLabel title = new JLabel(modeTitle().toUpperCase(), SwingConstants.CENTER);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
         title.setForeground(INK_BLACK);
 
+        stopwatchPanel = new StopwatchPanel();
+        timerLabel = new JLabel("", SwingConstants.CENTER);
+        timerLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+        timerLabel.setForeground(INK_BLACK);
+
+        timerBox = new JPanel();
+        timerBox.setOpaque(false);
+        timerBox.setLayout(new BoxLayout(timerBox, BoxLayout.Y_AXIS));
+        stopwatchPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        timerLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        timerBox.add(stopwatchPanel);
+        timerBox.add(timerLabel);
+        timerBox.setVisible(false);
+
         JButton backBtn = new JButton("← Atzera");
-        backBtn.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+        backBtn.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
         backBtn.setForeground(INK_BLACK);
         backBtn.setBackground(BG_COLOR);
         backBtn.setBorderPainted(false);
@@ -92,23 +139,24 @@ public class WordleFrame extends JFrame {
         backBtn.setFocusPainted(false);
         backBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         backBtn.addActionListener(e -> {
+            stopTimer();
             dispose();
             if (onBack != null) {
                 onBack.run();
             }
         });
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
-        right.setOpaque(false);
-        right.add(backBtn);
+        JPanel rightBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 6));
+        rightBox.setOpaque(false);
+        rightBox.add(backBtn);
 
-        JPanel leftSpacer = new JPanel();
-        leftSpacer.setOpaque(false);
-        leftSpacer.setPreferredSize(right.getPreferredSize());
+        Dimension sideSize = new Dimension(105, 76);
+        timerBox.setPreferredSize(sideSize);
+        rightBox.setPreferredSize(sideSize);
 
-        header.add(leftSpacer, BorderLayout.WEST);
+        header.add(timerBox, BorderLayout.WEST);
         header.add(title, BorderLayout.CENTER);
-        header.add(right, BorderLayout.EAST);
+        header.add(rightBox, BorderLayout.EAST);
 
         return header;
     }
@@ -117,12 +165,12 @@ public class WordleFrame extends JFrame {
         JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 4));
         wrapper.setOpaque(false);
 
-        JPanel board = new JPanel(new GridLayout(Game.MAX_ATTEMPTS, Game.WORD_LENGTH, 5, 5));
+        JPanel board = new JPanel(new GridLayout(maxAttempts, Game.WORD_LENGTH, 6, 6));
         board.setOpaque(false);
 
         Font font = new Font(Font.SANS_SERIF, Font.BOLD, 20);
 
-        for (int row = 0; row < Game.MAX_ATTEMPTS; row++) {
+        for (int row = 0; row < maxAttempts; row++) {
             for (int col = 0; col < Game.WORD_LENGTH; col++) {
                 TileLabel cell = new TileLabel();
                 cell.setPreferredSize(CELL_SIZE);
@@ -204,9 +252,83 @@ public class WordleFrame extends JFrame {
         return kb;
     }
 
+    private void initTimerIfNeeded() {
+        stopTimer();
+        timedOut = false;
+
+        float denbora = (jokuModu != null) ? jokuModu.getDenbora() : 0f;
+        if (denbora <= 0f) {
+            if (timerBox != null) {
+                timerBox.setVisible(false);
+            }
+            return;
+        }
+
+        if (timerBox != null) {
+            timerBox.setVisible(true);
+        }
+
+        remainingSeconds = Math.round(denbora);
+        updateTimerLabel();
+
+        countdownTimer = new Timer(1000, e -> {
+            remainingSeconds--;
+            if (remainingSeconds <= 0) {
+                remainingSeconds = 0;
+                timedOut = true;
+                updateTimerLabel();
+                stopTimer();
+                clearActiveCell();
+                newGameButton.setEnabled(true);
+                message.setText("Denbora amaitu da!");
+                notifyResult(false);
+            } else {
+                updateTimerLabel();
+            }
+        });
+        countdownTimer.start();
+    }
+
+    private void updateTimerLabel() {
+        int mins = remainingSeconds / 60;
+        int secs = remainingSeconds % 60;
+        timerLabel.setText(String.format("%d:%02d", mins, secs));
+    }
+
+    private void stopTimer() {
+        if (countdownTimer != null) {
+            countdownTimer.stop();
+            countdownTimer = null;
+        }
+    }
+
+    private boolean isInputLocked() {
+        return game.isFinished() || timedOut;
+    }
+
+    private void clearActiveCell() {
+        for (int r = 0; r < maxAttempts; r++) {
+            for (int c = 0; c < Game.WORD_LENGTH; c++) {
+                cells[r][c].setActive(false);
+            }
+        }
+    }
+
+    private void highlightActiveCell() {
+        clearActiveCell();
+        if (isInputLocked()) {
+            return;
+        }
+        int row = game.getAttempts().size();
+        int col = Math.min(currentGuess.length(), Game.WORD_LENGTH - 1);
+        if (row < maxAttempts) {
+            cells[row][col].setActive(true);
+        }
+    }
+
     private void installPhysicalKeyboardListener() {
         keyDispatcher = event -> {
-            if (event.getID() != KeyEvent.KEY_PRESSED || !isActive() || game.isFinished()) {
+            if (event.getID() != KeyEvent.KEY_PRESSED || !isActive() || isInputLocked()) {
                 return false;
             }
             int code = event.getKeyCode();
@@ -232,6 +354,7 @@ public class WordleFrame extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
+                stopTimer();
                 if (keyDispatcher != null) {
                     KeyboardFocusManager.getCurrentKeyboardFocusManager()
                             .removeKeyEventDispatcher(keyDispatcher);
@@ -242,7 +365,7 @@ public class WordleFrame extends JFrame {
     }
 
     private void onVirtualKeyPressed(String key) {
-        if (game.isFinished()) {
+        if (isInputLocked()) {
             return;
         }
         if ("ENTER".equals(key)) {
@@ -255,7 +378,7 @@ public class WordleFrame extends JFrame {
     }
 
     private void addLetter(String letter) {
-        if (currentGuess.length() >= Game.WORD_LENGTH) {
+        if (currentGuess.length() >= Game.WORD_LENGTH || game.getAttempts().size() >= maxAttempts) {
             return;
         }
         int row = game.getAttempts().size();
@@ -263,6 +386,7 @@ public class WordleFrame extends JFrame {
         currentGuess.append(letter);
         cells[row][col].setText(letter);
         cells[row][col].setTileColor(Color.WHITE, INK_BLACK);
+        highlightActiveCell();
     }
 
     private void deleteLetter() {
@@ -274,6 +398,7 @@ public class WordleFrame extends JFrame {
         currentGuess.deleteCharAt(col);
         cells[row][col].setText("");
         cells[row][col].setTileColor(EMPTY_CELL_BG, Color.WHITE);
+        highlightActiveCell();
     }
 
     private void submitWord() {
@@ -287,6 +412,7 @@ public class WordleFrame extends JFrame {
             if (game.isFinished()) {
                 finishGame();
             } else {
+                highlightActiveCell();
                 message.setText("Te quedan " + game.getRemainingAttempts() + " intentos.");
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -338,12 +464,28 @@ public class WordleFrame extends JFrame {
     }
 
     private void finishGame() {
+        stopTimer();
+        clearActiveCell();
         newGameButton.setEnabled(true);
         if (game.hasWon()) {
             message.setText("¡Has acertado en " + game.getAttempts().size() + " intentos!");
         } else {
             message.setText("La palabra era: " + game.getTargetWord());
         }
+        notifyResult(game.hasWon());
+    }
+
+    private void notifyResult(boolean won) {
+        if (jokuModu == null) {
+            return;
+        }
+        int attemptsUsed = game.getAttempts().size();
+        int solvedWords = won ? 1 : 0;
+        String json3 = String.format(
+                "{\"irabazi\":%b,\"egindakoSaiakeraKopuru\":%d,\"asmatutakoHitzKopurua\":%d}",
+                won, attemptsUsed, solvedWords
+        );
+        Sistema.getInstance().gordeDatuak(json3, null, jokuModu.getIdModua(), new Date());
     }
 
     private void resetGame() {
@@ -351,7 +493,7 @@ public class WordleFrame extends JFrame {
         currentGuess.setLength(0);
         keyStates.clear();
 
-        for (int row = 0; row < Game.MAX_ATTEMPTS; row++) {
+        for (int row = 0; row < maxAttempts; row++) {
             for (int col = 0; col < Game.WORD_LENGTH; col++) {
                 cells[row][col].setText("");
                 cells[row][col].setTileColor(EMPTY_CELL_BG, Color.WHITE);
@@ -363,16 +505,56 @@ public class WordleFrame extends JFrame {
             btn.setForeground(INK_BLACK);
         }
 
+        highlightActiveCell();
+        initTimerIfNeeded();
         newGameButton.setEnabled(false);
         message.setText(initialMessage());
     }
 
     private String initialMessage() {
-        return "Escribe o pulsa letras (" + Game.WORD_LENGTH + " letras) y pulsa ENTER.";
+        return "Escribe o pulsa letras (" + Game.WORD_LENGTH + " letras, máx. "
+                + maxAttempts + " intentos) y pulsa ENTER.";
+    }
+
+    private static class StopwatchPanel extends JPanel {
+        StopwatchPanel() {
+            setOpaque(false);
+            Dimension d = new Dimension(48, 48);
+            setPreferredSize(d);
+            setMaximumSize(d);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(INK_BLACK);
+
+            int cx = getWidth() / 2;
+            int cy = getHeight() / 2 + 3;
+            int r = 16;
+
+            g2.setStroke(new BasicStroke(2.5f));
+            g2.drawLine(cx - 5, cy - r - 6, cx + 5, cy - r - 6);
+            g2.drawLine(cx, cy - r - 6, cx, cy - r);
+            g2.drawLine(cx + r - 2, cy - r + 2, cx + r + 5, cy - r - 4);
+
+            g2.draw(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.draw(new Ellipse2D.Double(cx - r + 4, cy - r + 4, (r - 4) * 2, (r - 4) * 2));
+
+            g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawLine(cx, cy, cx, cy - r + 7);
+            g2.drawLine(cx, cy, cx + 6, cy + 2);
+
+            g2.dispose();
+        }
     }
 
     private static class TileLabel extends JLabel {
         private Color fillColor = EMPTY_CELL_BG;
+        private boolean active;
 
         TileLabel() {
             super("", SwingConstants.CENTER);
@@ -395,12 +577,24 @@ public class WordleFrame extends JFrame {
             repaint();
         }
 
+        void setActive(boolean active) {
+            this.active = active;
+            repaint();
+        }
+
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(fillColor);
             g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 10, 10));
+
+            if (active) {
+                g2.setColor(ACTIVE_BORDER);
+                g2.setStroke(new BasicStroke(3f));
+                g2.draw(new RoundRectangle2D.Double(1.5, 1.5, getWidth() - 3, getHeight() - 3, 10, 10));
+            }
+
             g2.dispose();
             super.paintComponent(g);
         }
