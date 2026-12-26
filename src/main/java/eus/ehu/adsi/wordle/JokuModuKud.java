@@ -6,7 +6,7 @@ public class JokuModuKud {
 
     private final List<JokuModu> jokuModuZerr = List.of(
             new EgunekoHitza(),
-            new Modu2(),
+            new Lasterketa(),
             new Modu3()
     );
 
