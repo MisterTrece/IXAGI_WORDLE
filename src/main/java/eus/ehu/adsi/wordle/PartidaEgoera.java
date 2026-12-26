@@ -5,6 +5,7 @@ public class PartidaEgoera {
 
     private final Game partida;
     private int geratzenDenbora;
+    private boolean amaituta = false;
 
     public PartidaEgoera(Game partida, int denboraHasierakoa) {
         this.partida = partida;
@@ -24,8 +25,14 @@ public class PartidaEgoera {
         this.geratzenDenbora = Math.max(0, denbora);
     }
 
-    /*Partida amaituta dagoen egiaztatzen du.*/
+
+    /*Partida amaituta dagoen adierazten du.*/
     public boolean amaitutaDago() {
-        return partida.isFinished();
+        return amaituta;
+    }
+
+    /*Partidaren amaiera-egoera gordetzen du.*/
+    public void setAmaituta(boolean amaituta) {
+        this.amaituta = amaituta;
     }
 }

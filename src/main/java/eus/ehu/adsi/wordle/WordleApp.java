@@ -10,6 +10,8 @@ public class WordleApp {
 	
     // Partida bakoitzaren egoera gordetzen da.
     private static final Map<Integer, PartidaEgoera> partidak = new HashMap<>();
+    // Eguneko hitzaren partida gordetzen du.
+    private static Game egunekoPartida = null;
 
     // Lasterketa modua amaitu den gordetzen du.
     private static boolean lasterketaAmaituta = false;
@@ -87,22 +89,37 @@ public class WordleApp {
     /*Aukeratutako joko modua irekitzen du. Aurretik hasitako partida badago, haren egoera berreskuratzen du.*/
     private static void launchMode(Dictionary dictionary, int idModua) {
 
-        if (idModua == 2 && lasterketaAmaituta) {
-            JOptionPane.showMessageDialog(
-                    null,
-                    "Lasterketa partida dagoeneko amaitu da.",
-                    "Wordle",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            return;
+        // Lasterketa moduan partida amaituta dagoen egiaztatzen du.
+        if (idModua == 2) {
+
+            PartidaEgoera aurrekoEgoera = partidak.get(2);
+
+            if (lasterketaAmaituta || (aurrekoEgoera != null && aurrekoEgoera.amaitutaDago())) {
+
+                lasterketaAmaituta = true;
+
+                JOptionPane.showMessageDialog(
+                        null,
+                        "Lasterketa partida dagoeneko amaitu da.",
+                        "Wordle",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+
+                return;
+            }
         }
 
         JokuModu modua = Sistema.getInstance().lortuJokuModua(idModua);
 
         if (idModua == 1) {
-            Game partida = createGameForMode(dictionary, modua);
 
-            WordleFrame frame = new WordleFrame(partida, modua, () -> openMainMenu(dictionary));
+            // Eguneko partida lehen aldiz sortzen du.
+            if (egunekoPartida == null) {
+                egunekoPartida = createGameForMode(dictionary, modua);
+            }
+
+            // Aurreko partida berreskuratzen du.
+            WordleFrame frame = new WordleFrame(egunekoPartida, modua, () -> openMainMenu(dictionary));
 
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setVisible(true);

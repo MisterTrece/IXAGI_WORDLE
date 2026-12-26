@@ -92,6 +92,8 @@ public class WordleFrame extends JFrame {
         content.add(createBottomArea(), BorderLayout.SOUTH);
 
         setContentPane(content);
+     // Aurreko saiakerak taulan erakusten ditu.
+        berreskuratuSaiakerak();
         highlightActiveCell();
         installPhysicalKeyboardListener();
         installCleanupOnClose();
@@ -114,6 +116,17 @@ public class WordleFrame extends JFrame {
         };
     }
 
+    /*Aurreko saiakerak berreskuratzen ditu eta taulan erakusten ditu.*/
+    private void berreskuratuSaiakerak() {
+
+        // Gordetako saiakera guztiak taulan berriro margotzen ditu.
+        for (int i = 0; i < game.getAttempts().size(); i++) {
+
+            Attempt attempt = game.getAttempts().get(i);
+
+            paintAttempt(i, attempt);
+        }
+    }
     private JComponent createHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
@@ -145,6 +158,7 @@ public class WordleFrame extends JFrame {
         backBtn.setFocusPainted(false);
         backBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         backBtn.addActionListener(e -> {
+            gordeGeratzenDenbora();
             stopTimer();
             dispose();
             if (onBack != null) {
@@ -303,6 +317,9 @@ public class WordleFrame extends JFrame {
             if (remainingSeconds <= 0) {
                 remainingSeconds = 0;
                 timedOut = true;
+                if (partidaEgoera != null) {
+                    partidaEgoera.setAmaituta(true);
+                }
                 updateTimerLabel();
                 stopTimer();
                 clearActiveCell();
@@ -327,14 +344,18 @@ public class WordleFrame extends JFrame {
 
     private void stopTimer() {
 
-        // Lasterketa moduan geratzen den denbora gordetzen dugu.
-        if (jokuModu != null && jokuModu.getIdModua() == 2 && partidaEgoera != null) {
-            partidaEgoera.setGeratzenDenbora(remainingSeconds);
-        }
-
         if (countdownTimer != null) {
             countdownTimer.stop();
             countdownTimer = null;
+        }
+    }
+    
+    /*Lasterketa moduan geratzen den denbora gordetzen du.*/
+    private void gordeGeratzenDenbora() {
+
+        if (jokuModu != null && jokuModu.getIdModua() == 2 && partidaEgoera != null) {
+
+            partidaEgoera.setGeratzenDenbora(remainingSeconds);
         }
     }
 
@@ -506,6 +527,10 @@ public class WordleFrame extends JFrame {
         clearActiveCell();
 
         newGameButton.setEnabled(true);
+        // Lasterketa moduan partida amaitutzat markatzen du.
+        if (jokuModu != null && jokuModu.getIdModua() == 2 && partidaEgoera != null) {
+            partidaEgoera.setAmaituta(true);
+        }
 
         if (game.hasWon()) {
             message.setText(
