@@ -82,8 +82,8 @@ public class MainMenuFrame extends JFrame {
         JPanel row1 = new JPanel(new FlowLayout(FlowLayout.CENTER, 28, 0));
         row1.setOpaque(false);
         row1.add(createModeButton("EGUNEKO HITZA", 1, onDailyWord));
-        row1.add(createModeButton("MODU 2", 2, onMode2));
-        row1.add(createModeButton("MODU 3", 3, onMode3));
+        row1.add(createModeButton("LASTERKETA", 2, onMode2));
+        row1.add(createModeButton("PRAKTIKA", 3, onMode3));
 
         JPanel row2 = new JPanel(new FlowLayout(FlowLayout.CENTER, 28, 0));
         row2.setOpaque(false);
