@@ -1,10 +1,18 @@
 package eus.ehu.adsi.wordle;
 
+import java.util.HashMap;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 public class WordleApp {
+	
+    // Partida bakoitzaren egoera gordetzen da.
+    private static final Map<Integer, PartidaEgoera> partidak = new HashMap<>();
+
+    // Lasterketa modua amaitu den gordetzen du.
+    private static boolean lasterketaAmaituta = false;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -75,20 +83,65 @@ public class WordleApp {
         );
         menu.setVisible(true);
     }
-
+    
+    /*Aukeratutako joko modua irekitzen du. Aurretik hasitako partida badago, haren egoera berreskuratzen du.*/
     private static void launchMode(Dictionary dictionary, int idModua) {
+
+        if (idModua == 2 && lasterketaAmaituta) {
+            JOptionPane.showMessageDialog(
+                    null,
+                    "Lasterketa partida dagoeneko amaitu da.",
+                    "Wordle",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
         JokuModu modua = Sistema.getInstance().lortuJokuModua(idModua);
-        Game game = createGameForMode(dictionary, modua);
-        WordleFrame frame = new WordleFrame(game, modua, () -> openMainMenu(dictionary));
+
+        if (idModua == 1) {
+            Game partida = createGameForMode(dictionary, modua);
+
+            WordleFrame frame = new WordleFrame(partida, modua, () -> openMainMenu(dictionary));
+
+            frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            frame.setVisible(true);
+            return;
+        }
+
+        PartidaEgoera egoera = partidak.get(idModua);
+
+        if (egoera == null) {
+            Game partida = createGameForMode(dictionary, modua);
+
+            egoera = new PartidaEgoera(partida, Math.round(modua.getDenbora()));
+
+            partidak.put(idModua, egoera);
+        }
+
+        PartidaEgoera egoeraFinala = egoera;
+
+        WordleFrame frame = new WordleFrame(egoeraFinala.getPartida(), modua, egoeraFinala, () -> {
+                    if (idModua == 2 && egoeraFinala.amaitutaDago()) {
+                        lasterketaAmaituta = true;
+                    }
+
+                    openMainMenu(dictionary);
+                }
+        );
+
         frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         frame.setVisible(true);
     }
 
+
+    /* Aukeratutako joko moduaren arabera Game objektua sortzen du.*/
     private static Game createGameForMode(Dictionary dictionary, JokuModu modua) {
-        int maxAttempts = (modua != null && modua.getSaiakera() > 0)
+
+        int saiakeraKop = modua.getSaiakera() > 0
                 ? modua.getSaiakera()
                 : Game.MAX_ATTEMPTS;
-        		
-        return new Game(dictionary, maxAttempts, modua.getIdModua());
+
+        return new Game(dictionary, saiakeraKop, modua.getIdModua());
     }
 }

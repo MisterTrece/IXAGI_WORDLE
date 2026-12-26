@@ -35,6 +35,7 @@ public class WordleFrame extends JFrame {
     private final JokuModu jokuModu;
     private final int maxAttempts;
     private final Runnable onBack;
+    private final PartidaEgoera partidaEgoera;
 
     private final TileLabel[][] cells;
     private final Map<String, JButton> keyButtons = new HashMap<>();
@@ -53,16 +54,21 @@ public class WordleFrame extends JFrame {
     private KeyEventDispatcher keyDispatcher;
 
     public WordleFrame(Game game) {
-        this(game, null, null);
+        this(game, null, null, null);
     }
 
     public WordleFrame(Game game, Runnable onBack) {
-        this(game, null, onBack);
+        this(game, null, null, onBack);
     }
 
     public WordleFrame(Game game, JokuModu jokuModu, Runnable onBack) {
+        this(game, jokuModu, null, onBack);
+    }
+
+    public WordleFrame(Game game, JokuModu jokuModu, PartidaEgoera partidaEgoera, Runnable onBack) {
         this.game = game;
         this.jokuModu = jokuModu;
+        this.partidaEgoera = partidaEgoera;
         this.maxAttempts = (jokuModu != null && jokuModu.getSaiakera() > 0)
                 ? jokuModu.getSaiakera()
                 : game.getMaxAttempts();
@@ -268,11 +274,19 @@ public class WordleFrame extends JFrame {
             timerBox.setVisible(true);
         }
 
-        remainingSeconds = Math.round(denbora);
+        // Aurreko saiotik geratutako denbora berreskuratzen du.
+        if (partidaEgoera != null) {
+            remainingSeconds = partidaEgoera.getGeratzenDenbora();
+        } else {
+            remainingSeconds = Math.round(denbora);
+        }
         updateTimerLabel();
 
         countdownTimer = new Timer(1000, e -> {
-            remainingSeconds--;
+        	// Geratzen den denbora gordetzen du.
+        	if (partidaEgoera != null) {
+        	    partidaEgoera.setGeratzenDenbora(remainingSeconds);
+        	}
             if (remainingSeconds <= 0) {
                 remainingSeconds = 0;
                 timedOut = true;
@@ -296,6 +310,12 @@ public class WordleFrame extends JFrame {
     }
 
     private void stopTimer() {
+
+        // Lasterketa moduan geratzen den denbora gordetzen dugu.
+        if (jokuModu != null && jokuModu.getIdModua() == 2 && partidaEgoera != null) {
+            partidaEgoera.setGeratzenDenbora(remainingSeconds);
+        }
+
         if (countdownTimer != null) {
             countdownTimer.stop();
             countdownTimer = null;
@@ -463,16 +483,44 @@ public class WordleFrame extends JFrame {
         }
     }
 
+    /*Partida amaitzen du eta jokalariari emaitza erakusten dio. Praktika moduan beste partida bat hasi nahi duen galdetzen du.*/
     private void finishGame() {
+
         stopTimer();
         clearActiveCell();
+
         newGameButton.setEnabled(true);
+
         if (game.hasWon()) {
-            message.setText("¡Has acertado en " + game.getAttempts().size() + " intentos!");
+            message.setText(
+                    "¡Has acertado en " + game.getAttempts().size() + " intentos!"
+            );
         } else {
             message.setText("La palabra era: " + game.getTargetWord());
         }
+
         notifyResult(game.hasWon());
+
+        // Praktika moduan beste partida bat hasteko aukera ematen du.
+        if (jokuModu != null && jokuModu.getIdModua() == 3) {
+
+            int aukera = JOptionPane.showConfirmDialog(
+                    this,
+                    "¿Quieres empezar otra partida?",
+                    "Praktika modua",
+                    JOptionPane.YES_NO_OPTION
+            );
+
+            if (aukera == JOptionPane.YES_OPTION) {
+                resetGame();
+            } else {
+                dispose();
+
+                if (onBack != null) {
+                    onBack.run();
+                }
+            }
+        }
     }
 
     private void notifyResult(boolean won) {
@@ -489,7 +537,15 @@ public class WordleFrame extends JFrame {
     }
 
     private void resetGame() {
+    	// Lasterketa moduan ezin da beste partida bat hasi.
+    	if (jokuModu != null && jokuModu.getIdModua() == 2) {
+    	    return;
+    	}
         game.startNewGame();
+     // Praktika moduan denbora mugagabea da.
+        if (partidaEgoera != null) {
+            partidaEgoera.setGeratzenDenbora(0);
+        }
         currentGuess.setLength(0);
         keyStates.clear();
 
