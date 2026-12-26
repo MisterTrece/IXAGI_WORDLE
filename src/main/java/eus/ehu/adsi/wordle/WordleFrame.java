@@ -258,11 +258,14 @@ public class WordleFrame extends JFrame {
         return kb;
     }
 
+    /*Tenporizadorea hasieratzen du eta aurreko saiotik geratutako denbora berreskuratzen du.*/
     private void initTimerIfNeeded() {
+
         stopTimer();
         timedOut = false;
 
         float denbora = (jokuModu != null) ? jokuModu.getDenbora() : 0f;
+
         if (denbora <= 0f) {
             if (timerBox != null) {
                 timerBox.setVisible(false);
@@ -276,17 +279,27 @@ public class WordleFrame extends JFrame {
 
         // Aurreko saiotik geratutako denbora berreskuratzen du.
         if (partidaEgoera != null) {
-            remainingSeconds = partidaEgoera.getGeratzenDenbora();
+            if (partidaEgoera.getGeratzenDenbora() <= 0) {
+                remainingSeconds = Math.round(denbora);
+                partidaEgoera.setGeratzenDenbora(remainingSeconds);
+            } else {
+                remainingSeconds = partidaEgoera.getGeratzenDenbora();
+            }
         } else {
             remainingSeconds = Math.round(denbora);
         }
+
         updateTimerLabel();
 
+        // Segundo bakoitzean geratzen den denbora eguneratzen du.
         countdownTimer = new Timer(1000, e -> {
-        	// Geratzen den denbora gordetzen du.
-        	if (partidaEgoera != null) {
-        	    partidaEgoera.setGeratzenDenbora(remainingSeconds);
-        	}
+
+            remainingSeconds--;
+
+            if (partidaEgoera != null) {
+                partidaEgoera.setGeratzenDenbora(remainingSeconds);
+            }
+
             if (remainingSeconds <= 0) {
                 remainingSeconds = 0;
                 timedOut = true;
@@ -296,12 +309,15 @@ public class WordleFrame extends JFrame {
                 newGameButton.setEnabled(true);
                 message.setText("Denbora amaitu da!");
                 notifyResult(false);
+
             } else {
                 updateTimerLabel();
             }
         });
+
         countdownTimer.start();
     }
+
 
     private void updateTimerLabel() {
         int mins = remainingSeconds / 60;
