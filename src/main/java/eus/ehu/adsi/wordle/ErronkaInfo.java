@@ -24,18 +24,18 @@ public class ErronkaInfo {
     private boolean irabazi;
     private int egindakoSaiakerak;
 
-    public ErronkaInfo(int anInt, String hitza, String hartzaileEmaila, String string, int saiakeraKopurua, Date data, String emailSortzaile, String emailHartzaile) {
-        this(id, emailHartzaile, emailSortzaile, hitza, saiakeraKopurua, new Date(), false);
+    public ErronkaInfo(int id, String hitza, String hartzaileEmaila, String string, int saiakeraKopurua, Date data, String emailSortzaile, String emailHartzaile) {
+        this(id, emailHartzaile, emailSortzaile, hitza, saiakeraKopurua, new Date());
     }
 
-    public ErronkaInfo(int id, String emailSortzaile, String emailHartzaile, String hitza, int saiakeraKopurua, Date data, boolean onartu) {
+    public ErronkaInfo(int id, String emailSortzaile, String emailHartzaile, String hitza, int saiakeraKopurua, Date data) {
         this.id = id;
         this.emailSortzaile = emailSortzaile;
         this.emailHartzaile = emailHartzaile;
         this.hitza = hitza;
         this.saiakeraKopurua = saiakeraKopurua;
         this.data = data != null ? new Date(data.getTime()) : new Date();
-        this.onartu = onartu;
+        this.onartu = false;
     }
 
     public int getId() {

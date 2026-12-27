@@ -129,7 +129,7 @@ public class ErronkaKud {
         return erronka;
     }
 
-    public List<ErronkaInfo> zainDaudenErronkakLortu(String emailHartzaile, Date unekoDataOrdua) {
+    public ArrayList<ErronkaInfo> zainDaudenErronkakLortu(String emailHartzaile, Date unekoDataOrdua) {
         Date orain = unekoDataOrdua != null ? unekoDataOrdua : new Date();
         DBKS db = DBKS.getInstance();
 
@@ -194,7 +194,7 @@ public class ErronkaKud {
         };
     }
 
-    public List<ErronkaInfo> lortuErabiltzailearenErronkak(String email) {
+    public ArrayList<ErronkaInfo> lortuErabiltzailearenErronkak(String email) {
         Date orain = new Date();
         DBKS db = DBKS.getInstance();
         db.execSQL(

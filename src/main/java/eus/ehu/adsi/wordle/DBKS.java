@@ -176,9 +176,9 @@ public class DBKS {
         }
     }
 
-    public <T> List<T> selectList(String sql, RowMapper<T> mapper, Object... params) {
+    public <T> ArrayList<T> selectList(String sql, RowMapper<T> mapper, Object... params) {
         konektatu();
-        List<T> emaitza = new ArrayList<>();
+        ArrayList<T> emaitza = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             parametroakJarri(ps, params);
             try (ResultSet rs = ps.executeQuery()) {
