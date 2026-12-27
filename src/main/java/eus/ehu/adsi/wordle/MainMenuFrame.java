@@ -167,7 +167,10 @@ public class MainMenuFrame extends JFrame {
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         btn.addActionListener(e -> {
-            Sistema.getInstance().aukeratuModua(idModua);
+            if (idModua >= 1 && idModua <= 3) {
+                Sistema.getInstance().aukeratuModua(idModua);
+            }
+            dispose();
             if (action != null) {
                 action.run();
             } else {

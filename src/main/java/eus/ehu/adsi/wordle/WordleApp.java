@@ -58,18 +58,8 @@ public class WordleApp {
                 () -> launchMode(dictionary, 1), // EGUNEKO HITZA
                 () -> launchMode(dictionary, 2), // LASTERKETA MODUA
                 () -> launchMode(dictionary, 3), // PRAKTIKA MODUA
-                () -> JOptionPane.showMessageDialog(
-                        null,
-                        "Erronkak ikusi pantaila geroago gehituko da.",
-                        "Wordle",
-                        JOptionPane.INFORMATION_MESSAGE
-                ),
-                () -> JOptionPane.showMessageDialog(
-                        null,
-                        "Erronka sortu pantaila geroago gehituko da.",
-                        "Wordle",
-                        JOptionPane.INFORMATION_MESSAGE
-                ),
+                () -> openChallengesView(dictionary),   // ERRONKAK IKUSI
+                () -> openCreateChallenge(dictionary),  // ERRONKA SORTU
                 () -> JOptionPane.showMessageDialog(
                         null,
                         "Estatistika globalak pantaila geroago gehituko da.",
@@ -82,6 +72,7 @@ public class WordleApp {
                         "Wordle",
                         JOptionPane.INFORMATION_MESSAGE
                 )
+
         );
         menu.setVisible(true);
     }
@@ -138,7 +129,7 @@ public class WordleApp {
 
         PartidaEgoera egoeraFinala = egoera;
 
-        WordleFrame frame = new WordleFrame(egoeraFinala.getPartida(), modua, egoeraFinala, () -> {
+        WordleFrame frame = new WordleFrame(egoeraFinala.getPartida(), modua, egoeraFinala, null, () -> {
                     if (idModua == 2 && egoeraFinala.amaitutaDago()) {
                         lasterketaAmaituta = true;
                     }
@@ -160,5 +151,25 @@ public class WordleApp {
                 : Game.MAX_ATTEMPTS;
 
         return new Game(dictionary, saiakeraKop, modua.getIdModua());
+    }
+
+    private static void openCreateChallenge(Dictionary dictionary) {
+        ErronkaSortuFrame frame = new ErronkaSortuFrame(() -> openMainMenu(dictionary));
+        frame.setVisible(true);
+    }
+
+    private static void openChallengesView(Dictionary dictionary) {
+        ErronkakIkusiFrame frame = new ErronkakIkusiFrame(
+                () -> openMainMenu(dictionary),
+                erronka -> launchChallenge(dictionary, erronka)
+        );
+        frame.setVisible(true);
+    }
+
+    private static void launchChallenge(Dictionary dictionary, ErronkaInfo erronka) {
+        Game challengeGame = new Game(erronka.getHitza(), erronka.getSaiakeraKopurua());
+        WordleFrame frame = new WordleFrame(challengeGame, erronka, () -> openChallengesView(dictionary));
+        frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        frame.setVisible(true);
     }
 }

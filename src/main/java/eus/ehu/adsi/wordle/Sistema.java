@@ -1,6 +1,8 @@
 package eus.ehu.adsi.wordle;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 public class Sistema {
 
@@ -10,6 +12,8 @@ public class Sistema {
     private final JokuModuKud jokuModuKud;
     private final PartidaKud partidaKud;
     private final ErronkaKud erronkaKud;
+
+    private String unekoEmaila;
 
     private Sistema() {
         this.erabiltzaileKud = new ErabiltzaileKud();
@@ -23,6 +27,14 @@ public class Sistema {
             instance = new Sistema();
         }
         return instance;
+    }
+
+    public String getUnekoEmaila() {
+        return unekoEmaila;
+    }
+
+    public void setUnekoEmaila(String unekoEmaila) {
+        this.unekoEmaila = unekoEmaila != null ? unekoEmaila.trim() : null;
     }
 
     // --- Jolas moduak / Partida ---
@@ -51,16 +63,43 @@ public class Sistema {
         erronkaKud.erronkaSortu(emailSortzaile, emailHartzaile, hitza, saiakeraKop, epemuga);
     }
 
-    public void erronkaOnartu(int idErronka) {
-        erronkaKud.erronkaOnartu(idErronka);
+    public void erronkaSortu(
+            String emailSortzaile,
+            List<String> hartzaileak,
+            String hitza,
+            Integer saiakeraKop,
+            Date epemuga
+    ) {
+        erronkaKud.erronkaSortu(emailSortzaile, hartzaileak, hitza, saiakeraKop, epemuga);
+    }
+
+    public ErronkaInfo erronkaOnartu(int idErronka) {
+        return erronkaKud.erronkaOnartu(idErronka);
+    }
+
+    public void erronkaErrefusatu(int idErronka) {
+        erronkaKud.erronkaErrefusatu(idErronka);
     }
 
     public ErronkaInfo[] zainDaudenErronkakKontsultatu(String emailHartzaile, Date unekoDataOrdua) {
-        return new ErronkaInfo[0];
+        return zainDaudenErronkakLortu(emailHartzaile, unekoDataOrdua);
     }
 
     public ErronkaInfo[] zainDaudenErronkakLortu(String emailHartzaile, Date unekoDataOrdua) {
-        return new ErronkaInfo[0];
+        ArrayList<ErronkaInfo> zerrenda = erronkaKud.zainDaudenErronkakLortu(emailHartzaile, unekoDataOrdua);
+        return zerrenda.toArray(new ErronkaInfo[0]);
+    }
+
+    public void amaituErronkaPartida(int idErronka, boolean irabazi, int egindakoSaiakerak) {
+        erronkaKud.gordeEmaitza(idErronka, irabazi, egindakoSaiakerak);
+    }
+
+    public ArrayList<ErronkaInfo> lortuErabiltzailearenErronkak(String email) {
+        return erronkaKud.lortuErabiltzailearenErronkak(email);
+    }
+
+    public String erronkaEmaitzaLortu(String email, int idErronka) {
+        return erronkaKud.emaitzaLortu(email, idErronka);
     }
 
     // --- Erabiltzaileak ---

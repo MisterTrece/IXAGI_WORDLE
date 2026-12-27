@@ -33,7 +33,10 @@ public class WordleFrame extends JFrame {
 
     private final Game game;
     private final JokuModu jokuModu;
+    private final ErronkaInfo erronka;
+    private final int wordLength;
     private final int maxAttempts;
+    private final Dimension cellSize;
     private final Runnable onBack;
     private final PartidaEgoera partidaEgoera;
 
@@ -54,26 +57,32 @@ public class WordleFrame extends JFrame {
     private KeyEventDispatcher keyDispatcher;
 
     public WordleFrame(Game game) {
-        this(game, null, null, null);
+        this(game, null, null, null, null);
     }
 
     public WordleFrame(Game game, Runnable onBack) {
-        this(game, null, null, onBack);
+        this(game, null, null, null, onBack);
     }
 
     public WordleFrame(Game game, JokuModu jokuModu, Runnable onBack) {
-        this(game, jokuModu, null, onBack);
+        this(game, jokuModu, null, null, onBack);
     }
 
-    public WordleFrame(Game game, JokuModu jokuModu, PartidaEgoera partidaEgoera, Runnable onBack) {
+    public WordleFrame(Game game, ErronkaInfo erronka, Runnable onBack) {this(game, null, null, erronka, onBack);}
+
+    public WordleFrame(Game game, JokuModu jokuModu, PartidaEgoera partidaEgoera, ErronkaInfo erronka, Runnable onBack) {
         this.game = game;
         this.jokuModu = jokuModu;
         this.partidaEgoera = partidaEgoera;
+        this.erronka = erronka;
+        this.wordLength = game.getWordLength();
         this.maxAttempts = (jokuModu != null && jokuModu.getSaiakera() > 0)
                 ? jokuModu.getSaiakera()
                 : game.getMaxAttempts();
+        int side = wordLength > 8 ? 36 : (wordLength > 6 ? 40 : 44);
+        this.cellSize = new Dimension(side, side);
         this.onBack = onBack;
-        this.cells = new TileLabel[maxAttempts][Game.WORD_LENGTH];
+        this.cells = new TileLabel[maxAttempts][game.getWordLength()];
 
         priority.put(LetterResult.ABSENT, 1);
         priority.put(LetterResult.PRESENT, 2);
@@ -185,13 +194,13 @@ public class WordleFrame extends JFrame {
         JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 4));
         wrapper.setOpaque(false);
 
-        JPanel board = new JPanel(new GridLayout(maxAttempts, Game.WORD_LENGTH, 6, 6));
+        JPanel board = new JPanel(new GridLayout(maxAttempts, game.getWordLength(), 6, 6));
         board.setOpaque(false);
 
         Font font = new Font(Font.SANS_SERIF, Font.BOLD, 20);
 
         for (int row = 0; row < maxAttempts; row++) {
-            for (int col = 0; col < Game.WORD_LENGTH; col++) {
+            for (int col = 0; col < game.getWordLength(); col++) {
                 TileLabel cell = new TileLabel();
                 cell.setPreferredSize(CELL_SIZE);
                 cell.setMinimumSize(CELL_SIZE);
@@ -365,7 +374,7 @@ public class WordleFrame extends JFrame {
 
     private void clearActiveCell() {
         for (int r = 0; r < maxAttempts; r++) {
-            for (int c = 0; c < Game.WORD_LENGTH; c++) {
+            for (int c = 0; c < game.getWordLength(); c++) {
                 cells[r][c].setActive(false);
             }
         }
@@ -377,7 +386,7 @@ public class WordleFrame extends JFrame {
             return;
         }
         int row = game.getAttempts().size();
-        int col = Math.min(currentGuess.length(), Game.WORD_LENGTH - 1);
+        int col = Math.min(currentGuess.length(), game.getWordLength() - 1);
         if (row < maxAttempts) {
             cells[row][col].setActive(true);
         }
@@ -435,7 +444,7 @@ public class WordleFrame extends JFrame {
     }
 
     private void addLetter(String letter) {
-        if (currentGuess.length() >= Game.WORD_LENGTH || game.getAttempts().size() >= maxAttempts) {
+        if (currentGuess.length() >= game.getWordLength() || game.getAttempts().size() >= maxAttempts) {
             return;
         }
         int row = game.getAttempts().size();
@@ -478,7 +487,7 @@ public class WordleFrame extends JFrame {
     }
 
     private void paintAttempt(int row, Attempt attempt) {
-        for (int col = 0; col < Game.WORD_LENGTH; col++) {
+        for (int col = 0; col < game.getWordLength(); col++) {
             String letter = String.valueOf(attempt.getWord().charAt(col));
             LetterResult result = attempt.getResults().get(col);
 
@@ -591,7 +600,7 @@ public class WordleFrame extends JFrame {
         keyStates.clear();
 
         for (int row = 0; row < maxAttempts; row++) {
-            for (int col = 0; col < Game.WORD_LENGTH; col++) {
+            for (int col = 0; col < game.getWordLength(); col++) {
                 cells[row][col].setText("");
                 cells[row][col].setTileColor(EMPTY_CELL_BG, Color.WHITE);
             }
@@ -609,7 +618,7 @@ public class WordleFrame extends JFrame {
     }
 
     private String initialMessage() {
-        return "Escribe o pulsa letras (" + Game.WORD_LENGTH + " letras, máx. "
+        return "Escribe o pulsa letras (" + game.getWordLength() + " letras, máx. "
                 + maxAttempts + " intentos) y pulsa ENTER.";
     }
 

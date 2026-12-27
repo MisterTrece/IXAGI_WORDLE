@@ -10,11 +10,15 @@ public class Game {
     public static final int WORD_LENGTH = 5;
     public static final int MAX_ATTEMPTS = 6;
     public static final int DEFAULT_MODE_ID = 1;
+    public static final int CHALLENGE_MODE_ID = 4;
 
     private final Dictionary dictionary;
     private final WordEvaluator evaluator;
     private final int maxAttempts;
     private final int idModua;
+    private final int wordLength;
+    private final String fixedTargetWord;
+    private final boolean validateInDictionary;
     private final List<Attempt> attempts;
 
     private String targetWord;
@@ -49,6 +53,28 @@ public class Game {
         this.evaluator = evaluator;
         this.maxAttempts = maxAttempts;
         this.idModua = idModua;
+        this.wordLength = WORD_LENGTH;
+        this.fixedTargetWord = null;
+        this.validateInDictionary = true;
+        this.attempts = new ArrayList<>();
+        startNewGame();
+    }
+
+    public Game(String fixedTargetWord, int maxAttempts) {
+        String normalized = normalize(fixedTargetWord);
+        if (normalized.isEmpty() || !normalized.matches("[A-ZÑ]+")) {
+            throw new IllegalArgumentException("La palabra objetivo del reto no es válida");
+        }
+        if (maxAttempts <= 0) {
+            throw new IllegalArgumentException("maxAttempts debe ser mayor que 0");
+        }
+        this.dictionary = null;
+        this.evaluator = new WordEvaluator();
+        this.maxAttempts = maxAttempts;
+        this.idModua = CHALLENGE_MODE_ID;
+        this.wordLength = normalized.length();
+        this.fixedTargetWord = normalized;
+        this.validateInDictionary = false;
         this.attempts = new ArrayList<>();
         startNewGame();
     }
@@ -104,6 +130,8 @@ public class Game {
     public int getIdModua() {
         return idModua;
     }
+
+    public int getWordLength() {return wordLength;}
 
     public int getMaxAttempts() {
         return maxAttempts;
