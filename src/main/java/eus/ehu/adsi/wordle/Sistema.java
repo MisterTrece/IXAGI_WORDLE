@@ -15,7 +15,7 @@ public class Sistema {
         this.erabiltzaileKud = new ErabiltzaileKud();
         this.jokuModuKud = new JokuModuKud();
         this.partidaKud = new PartidaKud();
-        this.erronkaKud = new ErronkaKud();
+        this.erronkaKud = ErronkaKud.getNireErronkaKud();
     }
 
     public static Sistema getInstance() {

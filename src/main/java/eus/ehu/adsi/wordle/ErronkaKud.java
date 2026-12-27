@@ -12,7 +12,7 @@ public class ErronkaKud {
         zerrenda = new ArrayList<ErronkaKud>();
     }
 
-    public ErronkaKud getNireErronkaKud() {
+    public static ErronkaKud getNireErronkaKud() {
         if (nireErronkaKud == null) nireErronkaKud = new ErronkaKud();
         return nireErronkaKud;
     }

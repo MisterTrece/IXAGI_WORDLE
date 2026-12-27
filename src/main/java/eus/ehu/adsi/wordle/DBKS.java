@@ -12,10 +12,21 @@ import java.util.List;
 
 public class DBKS {
 
-    private static final String DEFAULT_DB_URL = "jdbc:sqlite:wordle.db";
+    // Para MySQL:
+    private static final String DEFAULT_DB_URL =
+            "jdbc:mysql://localhost:3306/wordle?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true";
+    // Si usáis el driver de MariaDB, usa en su lugar:
+    // private static final String DEFAULT_DB_URL =
+    //         "jdbc:mariadb://localhost:3306/wordle?createDatabaseIfNotExist=true";
+
+    private static final String DEFAULT_USER = "root";
+    private static final String DEFAULT_PASSWORD = ""; // Pon aquí tu contraseña de MySQL/MariaDB
+
     private static DBKS instance;
 
-    private String dbUrl;
+    private final String dbUrl;
+    private final String user;
+    private final String password;
     private Connection conn;
 
     @FunctionalInterface
@@ -23,36 +34,35 @@ public class DBKS {
         T map(ResultSet rs) throws SQLException;
     }
 
-    private DBKS(String dbUrl) {
+    private DBKS(String dbUrl, String user, String password) {
         this.dbUrl = dbUrl;
+        this.user = user;
+        this.password = password;
         konektatu();
         sortuTaulak();
     }
 
     public static synchronized DBKS getInstance() {
         if (instance == null) {
-            instance = new DBKS(DEFAULT_DB_URL);
+            instance = new DBKS(DEFAULT_DB_URL, DEFAULT_USER, DEFAULT_PASSWORD);
         }
         return instance;
     }
 
     /**
-     * Útil para pruebas JUnit 5: DBKS.useTestDatabase("jdbc:sqlite::memory:");
+     * Permite configurar otra BD (por ejemplo, una base de datos 'wordle_test' para JUnit 5).
      */
-    public static synchronized void useTestDatabase(String testUrl) {
+    public static synchronized void configure(String dbUrl, String user, String password) {
         if (instance != null) {
             instance.konexioaItxi();
         }
-        instance = new DBKS(testUrl);
+        instance = new DBKS(dbUrl, user, password);
     }
 
     private void konektatu() {
         try {
-            if (conn == null || conn.isClosed()) {
-                conn = DriverManager.getConnection(dbUrl);
-                try (Statement st = conn.createStatement()) {
-                    st.execute("PRAGMA foreign_keys = ON;");
-                }
+            if (conn == null || conn.isClosed() || !conn.isValid(2)) {
+                conn = DriverManager.getConnection(dbUrl, user, password);
             }
         } catch (SQLException e) {
             throw new RuntimeException("Errorea datu-basera konektatzean: " + e.getMessage(), e);
@@ -64,71 +74,71 @@ public class DBKS {
                 // 1. JokuModu (EgunekoHitza, Lasterketa, Praktika)
                 """
             CREATE TABLE IF NOT EXISTS JokuModu (
-                idModua               INTEGER PRIMARY KEY,
-                Denbora               REAL NOT NULL,
-                SaiakeraKopuruMaximoa INTEGER NOT NULL
-            );
+                idModua               INT PRIMARY KEY,
+                Denbora               DOUBLE NOT NULL,
+                SaiakeraKopuruMaximoa INT NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
                 // 2. Erabiltzaile (coincide 1:1 con Erabiltzaile.java)
                 """
             CREATE TABLE IF NOT EXISTS Erabiltzaile (
-                Emaila           TEXT PRIMARY KEY,
-                Izena            TEXT NOT NULL UNIQUE,
-                Abizena          TEXT NOT NULL DEFAULT '',
-                KontuarenSorrera INTEGER NOT NULL,
-                Admin            INTEGER NOT NULL DEFAULT 0,
-                Aktibo           INTEGER NOT NULL DEFAULT 1,
-                Pasahitza        TEXT NOT NULL,
-                Galdera          TEXT NOT NULL,
-                Erantzuna        TEXT NOT NULL
-            );
+                Emaila           VARCHAR(120) PRIMARY KEY,
+                Izena            VARCHAR(60) NOT NULL UNIQUE,
+                Abizena          VARCHAR(80) NOT NULL DEFAULT '',
+                KontuarenSorrera BIGINT NOT NULL,
+                Admin            TINYINT(1) NOT NULL DEFAULT 0,
+                Aktibo           TINYINT(1) NOT NULL DEFAULT 1,
+                Pasahitza        VARCHAR(255) NOT NULL,
+                Galdera          VARCHAR(255) NOT NULL,
+                Erantzuna        VARCHAR(255) NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
-                // 3. Hitza (esquema relacional + soporte opcional para palabra del día)
+                // 3. Hitza
                 """
             CREATE TABLE IF NOT EXISTS Hitza (
-                Hitza       TEXT PRIMARY KEY,
-                HitzLuzera  INTEGER NOT NULL,
-                EgunekoData TEXT UNIQUE
-            );
+                Hitza       VARCHAR(50) PRIMARY KEY,
+                HitzLuzera  INT NOT NULL,
+                EgunekoData VARCHAR(20) UNIQUE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
                 // 4. JokatuInfo (PartidaKud, historial semanal EH y estadísticas)
                 """
             CREATE TABLE IF NOT EXISTS JokatuInfo (
-                idPartida              INTEGER PRIMARY KEY AUTOINCREMENT,
-                idModu                 INTEGER NOT NULL,
-                Emaila                 TEXT NOT NULL,
-                Data                   INTEGER NOT NULL,
-                DataEguna              TEXT NOT NULL,
-                Hitza                  TEXT,
-                Irabazi                INTEGER NOT NULL,
-                EgindakoSaiakeraKopuru INTEGER NOT NULL,
-                AsmatutakoHitzKopuru   INTEGER NOT NULL DEFAULT 0,
-                DenboraSeg             INTEGER NOT NULL DEFAULT 0,
+                idPartida              INT PRIMARY KEY AUTO_INCREMENT,
+                idModu                 INT NOT NULL,
+                Emaila                 VARCHAR(120) NOT NULL,
+                Data                   BIGINT NOT NULL,
+                DataEguna              VARCHAR(20) NOT NULL,
+                Hitza                  VARCHAR(50),
+                Irabazi                TINYINT(1) NOT NULL,
+                EgindakoSaiakeraKopuru INT NOT NULL,
+                AsmatutakoHitzKopuru   INT NOT NULL DEFAULT 0,
+                DenboraSeg             INT NOT NULL DEFAULT 0,
                 FOREIGN KEY (idModu) REFERENCES JokuModu(idModua),
                 FOREIGN KEY (Emaila) REFERENCES Erabiltzaile(Emaila)
-            );
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
                 // 5. ErronkaInfo (ErronkaKud, pruebas 4.1 - 4.4 y estadísticas de retos)
                 """
             CREATE TABLE IF NOT EXISTS ErronkaInfo (
-                id                INTEGER PRIMARY KEY AUTOINCREMENT,
-                SortuEmaila       TEXT NOT NULL,
-                HartzaileEmaila   TEXT NOT NULL,
-                data              INTEGER NOT NULL,
-                Hitza             TEXT NOT NULL,
-                Onartu            INTEGER NOT NULL DEFAULT 0,
-                SaiakeraKopurua   INTEGER NOT NULL,
-                Egoera            TEXT NOT NULL DEFAULT 'ZAIN',
-                Irabazi           INTEGER NOT NULL DEFAULT 0,
-                EgindakoSaiakerak INTEGER NOT NULL DEFAULT 0,
+                id                INT PRIMARY KEY AUTO_INCREMENT,
+                SortuEmaila       VARCHAR(120) NOT NULL,
+                HartzaileEmaila   VARCHAR(120) NOT NULL,
+                data              BIGINT NOT NULL,
+                Hitza             VARCHAR(50) NOT NULL,
+                Onartu            TINYINT(1) NOT NULL DEFAULT 0,
+                SaiakeraKopurua   INT NOT NULL,
+                Egoera            VARCHAR(20) NOT NULL DEFAULT 'ZAIN',
+                Irabazi           TINYINT(1) NOT NULL DEFAULT 0,
+                EgindakoSaiakerak INT NOT NULL DEFAULT 0,
                 FOREIGN KEY (SortuEmaila) REFERENCES Erabiltzaile(Emaila),
                 FOREIGN KEY (HartzaileEmaila) REFERENCES Erabiltzaile(Emaila)
-            );
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
                 // Modos base (alineados con EgunekoHitza, Lasterketa y Praktika)
-                "INSERT OR IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (1, 0, 6);",
-                "INSERT OR IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (2, 300, 6);",
-                "INSERT OR IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (3, 0, 6);"
+                "INSERT IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (1, 0, 6);",
+                "INSERT IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (2, 300, 6);",
+                "INSERT IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (3, 0, 6);"
         };
 
         try (Statement st = conn.createStatement()) {
@@ -207,7 +217,7 @@ public class DBKS {
             if (p instanceof Date d) {
                 ps.setLong(i + 1, d.getTime());
             } else if (p instanceof Boolean b) {
-                ps.setInt(i + 1, b ? 1 : 0);
+                ps.setBoolean(i + 1, b);
             } else {
                 ps.setObject(i + 1, p);
             }
