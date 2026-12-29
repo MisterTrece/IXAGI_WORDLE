@@ -46,7 +46,7 @@ public class WordleFrame extends JFrame {
     private final EnumMap<LetterResult, Integer> priority = new EnumMap<>(LetterResult.class);
 
     private final StringBuilder currentGuess = new StringBuilder();
-    private JButton newGameButton;
+    /*private JButton newGameButton;*/
     private JLabel message;
     private JPanel timerBox;
     private StopwatchPanel stopwatchPanel;
@@ -230,13 +230,19 @@ public class WordleFrame extends JFrame {
         message = new JLabel(initialMessage());
         message.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
         message.setForeground(INK_BLACK);
-
+/** ESTE BOTON NO TIENE MUCHO SENTIDO
         newGameButton = new JButton("Nueva partida");
         newGameButton.setEnabled(false);
         newGameButton.addActionListener(e -> resetGame());
-
+        
+     // Lasterketa moduan ezkutatu egiten du.
+        if (jokuModu != null && jokuModu.getIdModua() == 2) {
+            newGameButton.setVisible(false);
+        }
+       statusRow.add(newGameButton);
+*/
         statusRow.add(message);
-        statusRow.add(newGameButton);
+
 
         bottom.add(statusRow);
         return bottom;
@@ -332,11 +338,13 @@ public class WordleFrame extends JFrame {
                 updateTimerLabel();
                 stopTimer();
                 clearActiveCell();
-                newGameButton.setEnabled(true);
-                message.setText("Denbora amaitu da!");
+               /* newGameButton.setEnabled(true);*/
+             // Denbora agortzean porrota erakusten du.
+                message.setText("DENBORA AMAITU DA! Partida galdu duzu.");
                 notifyResult(false);
 
-            } else {
+            } 
+            else {
                 updateTimerLabel();
             }
         });
@@ -535,37 +543,38 @@ public class WordleFrame extends JFrame {
         stopTimer();
         clearActiveCell();
 
-        newGameButton.setEnabled(true);
         // Lasterketa moduan partida amaitutzat markatzen du.
         if (jokuModu != null && jokuModu.getIdModua() == 2 && partidaEgoera != null) {
             partidaEgoera.setAmaituta(true);
         }
-
+        // Emaitza erakusten du.
         if (game.hasWon()) {
-            message.setText(
-                    "¡Has acertado en " + game.getAttempts().size() + " intentos!"
-            );
-        } else {
-            message.setText("La palabra era: " + game.getTargetWord());
+            message.setText( "Zorionak! Hitza asmatu duzu " + game.getAttempts().size() + " saiakeratan!");
+
+        } 
+        else {
+
+            if (jokuModu != null && jokuModu.getIdModua() == 2) {
+                message.setText("PARTIDA GALDU DUZU! 6 saiakerak agortu dituzu. Hitza: " + game.getTargetWord());
+            } 
+            else {
+                message.setText("La palabra era: " + game.getTargetWord());
+            }
         }
 
+        // Emaitza gordetzen du.
         notifyResult(game.hasWon());
 
         // Praktika moduan beste partida bat hasteko aukera ematen du.
         if (jokuModu != null && jokuModu.getIdModua() == 3) {
-
-            int aukera = JOptionPane.showConfirmDialog(
-                    this,
-                    "¿Quieres empezar otra partida?",
-                    "Praktika modua",
-                    JOptionPane.YES_NO_OPTION
-            );
+           /* newGameButton.setEnabled(true);*/
+            int aukera = JOptionPane.showConfirmDialog(this, "¿Quieres empezar otra partida?", "Praktika modua", JOptionPane.YES_NO_OPTION);
 
             if (aukera == JOptionPane.YES_OPTION) {
                 resetGame();
-            } else {
+            } 
+            else {
                 dispose();
-
                 if (onBack != null) {
                     onBack.run();
                 }
@@ -613,7 +622,7 @@ public class WordleFrame extends JFrame {
 
         highlightActiveCell();
         initTimerIfNeeded();
-        newGameButton.setEnabled(false);
+      /*  newGameButton.setEnabled(false); */
         message.setText(initialMessage());
     }
 
