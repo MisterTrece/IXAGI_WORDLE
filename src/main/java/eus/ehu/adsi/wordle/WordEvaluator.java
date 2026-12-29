@@ -7,7 +7,7 @@ public class WordEvaluator {
 
     public List<LetterResult> evaluate(String targetWord, String attemptedWord) {
         if (targetWord.length() != attemptedWord.length()) {
-            throw new IllegalArgumentException("Las palabras deben tener la misma longitud");
+            throw new IllegalArgumentException("Hitzek luzera bera izan behar dute");
         }
 
         int length = targetWord.length();

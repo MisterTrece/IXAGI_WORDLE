@@ -487,7 +487,7 @@ public class WordleFrame extends JFrame {
                 finishGame();
             } else {
                 highlightActiveCell();
-                message.setText("Te quedan " + game.getRemainingAttempts() + " intentos.");
+                message.setText(game.getRemainingAttempts() + " saiakera geratzen zaizkizu");
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
             message.setText(e.getMessage());
@@ -558,7 +558,7 @@ public class WordleFrame extends JFrame {
                 message.setText("PARTIDA GALDU DUZU! 6 saiakerak agortu dituzu. Hitza: " + game.getTargetWord());
             } 
             else {
-                message.setText("La palabra era: " + game.getTargetWord());
+                message.setText("Hitza zen: " + game.getTargetWord());
             }
         }
 
@@ -568,7 +568,7 @@ public class WordleFrame extends JFrame {
         // Praktika moduan beste partida bat hasteko aukera ematen du.
         if (jokuModu != null && jokuModu.getIdModua() == 3) {
            /* newGameButton.setEnabled(true);*/
-            int aukera = JOptionPane.showConfirmDialog(this, "¿Quieres empezar otra partida?", "Praktika modua", JOptionPane.YES_NO_OPTION);
+            int aukera = JOptionPane.showConfirmDialog(this, "Beste partida bat hasi nahi duzu?", "Praktika modua", JOptionPane.YES_NO_OPTION);
 
             if (aukera == JOptionPane.YES_OPTION) {
                 resetGame();
@@ -627,8 +627,8 @@ public class WordleFrame extends JFrame {
     }
 
     private String initialMessage() {
-        return "Escribe o pulsa letras (" + game.getWordLength() + " letras, máx. "
-                + maxAttempts + " intentos) y pulsa ENTER.";
+        return "Hitzak idatzi (" + game.getWordLength() + " letrak, máx. "
+                + maxAttempts + " saiakerak) eta ENTER sakatu.";
     }
 
     private static class StopwatchPanel extends JPanel {

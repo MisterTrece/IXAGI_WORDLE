@@ -89,8 +89,7 @@ public class WordleApp {
 
                 lasterketaAmaituta = true;
 
-                JOptionPane.showMessageDialog(
-                        null,
+                JOptionPane.showMessageDialog(null,
                         "Lasterketa partida dagoeneko amaitu da.",
                         "Wordle",
                         JOptionPane.INFORMATION_MESSAGE
