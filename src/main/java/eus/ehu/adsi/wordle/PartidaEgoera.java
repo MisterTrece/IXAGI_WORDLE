@@ -26,12 +26,10 @@ public class PartidaEgoera {
     }
 
 
-    /*Partida amaituta dagoen adierazten du.*/
     public boolean amaitutaDago() {
         return amaituta;
     }
 
-    /*Partidaren amaiera-egoera gordetzen du.*/
     public void setAmaituta(boolean amaituta) {
         this.amaituta = amaituta;
     }
