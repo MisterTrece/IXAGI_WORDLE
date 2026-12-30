@@ -10,20 +10,18 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-public class DBKS {
+/** JDBC sarbide-geruza. Datu-basearen taulak wordle_egokitua.sql fitxategiak sortzen ditu. */
+public final class DBKS {
 
-    // Para MySQL:
-    private static final String DEFAULT_DB_URL =
-            "jdbc:mysql://localhost:3306/wordle?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true";
-    // Si usáis el driver de MariaDB, usa en su lugar:
-    // private static final String DEFAULT_DB_URL =
-    //         "jdbc:mariadb://localhost:3306/wordle?createDatabaseIfNotExist=true";
-
-    private static final String DEFAULT_USER = "root";
-    private static final String DEFAULT_PASSWORD = ""; // Pon aquí tu contraseña de MySQL/MariaDB
+    private static final String DEFAULT_DB_URL = System.getenv().getOrDefault(
+            "WORDLE_DB_URL",
+            "jdbc:mysql://localhost:3306/wordle?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    );
+    private static final String DEFAULT_USER = System.getenv().getOrDefault("WORDLE_DB_USER", "root");
+    // Segurtasunagatik, pasahitza ingurune-aldagai batean jarri; hutsik utz daiteke lokala bada.
+    private static final String DEFAULT_PASSWORD = System.getenv().getOrDefault("WORDLE_DB_PASSWORD", "");
 
     private static DBKS instance;
-
     private final String dbUrl;
     private final String user;
     private final String password;
@@ -39,7 +37,6 @@ public class DBKS {
         this.user = user;
         this.password = password;
         konektatu();
-        sortuTaulak();
     }
 
     public static synchronized DBKS getInstance() {
@@ -49,9 +46,7 @@ public class DBKS {
         return instance;
     }
 
-    /**
-     * Permite configurar otra BD (por ejemplo, una base de datos 'wordle_test' para JUnit 5).
-     */
+    /** Testetarako edo beste zerbitzari baterako konexioa konfiguratzeko. */
     public static synchronized void configure(String dbUrl, String user, String password) {
         if (instance != null) {
             instance.konexioaItxi();
@@ -59,94 +54,15 @@ public class DBKS {
         instance = new DBKS(dbUrl, user, password);
     }
 
-    private void konektatu() {
+    private synchronized void konektatu() {
         try {
             if (conn == null || conn.isClosed() || !conn.isValid(2)) {
                 conn = DriverManager.getConnection(dbUrl, user, password);
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Errorea datu-basera konektatzean: " + e.getMessage(), e);
-        }
-    }
-
-    private void sortuTaulak() {
-        String[] sqls = {
-                // 1. JokuModu (EgunekoHitza, Lasterketa, Praktika)
-                """
-            CREATE TABLE IF NOT EXISTS JokuModu (
-                idModua               INT PRIMARY KEY,
-                Denbora               DOUBLE NOT NULL,
-                SaiakeraKopuruMaximoa INT NOT NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-            """,
-                // 2. Erabiltzaile (coincide 1:1 con Erabiltzaile.java)
-                """
-            CREATE TABLE IF NOT EXISTS Erabiltzaile (
-                Emaila           VARCHAR(120) PRIMARY KEY,
-                Izena            VARCHAR(60) NOT NULL UNIQUE,
-                Abizena          VARCHAR(80) NOT NULL DEFAULT '',
-                KontuarenSorrera BIGINT NOT NULL,
-                Admin            TINYINT(1) NOT NULL DEFAULT 0,
-                Aktibo           TINYINT(1) NOT NULL DEFAULT 1,
-                Pasahitza        VARCHAR(255) NOT NULL,
-                Galdera          VARCHAR(255) NOT NULL,
-                Erantzuna        VARCHAR(255) NOT NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-            """,
-                // 3. Hitza
-                """
-            CREATE TABLE IF NOT EXISTS Hitza (
-                Hitza       VARCHAR(50) PRIMARY KEY,
-                HitzLuzera  INT NOT NULL,
-                EgunekoData VARCHAR(20) UNIQUE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-            """,
-                // 4. JokatuInfo (PartidaKud, historial semanal EH y estadísticas)
-                """
-            CREATE TABLE IF NOT EXISTS JokatuInfo (
-                idPartida              INT PRIMARY KEY AUTO_INCREMENT,
-                idModu                 INT NOT NULL,
-                Emaila                 VARCHAR(120) NOT NULL,
-                Data                   BIGINT NOT NULL,
-                DataEguna              VARCHAR(20) NOT NULL,
-                Hitza                  VARCHAR(50),
-                Irabazi                TINYINT(1) NOT NULL,
-                EgindakoSaiakeraKopuru INT NOT NULL,
-                AsmatutakoHitzKopuru   INT NOT NULL DEFAULT 0,
-                DenboraSeg             INT NOT NULL DEFAULT 0,
-                FOREIGN KEY (idModu) REFERENCES JokuModu(idModua),
-                FOREIGN KEY (Emaila) REFERENCES Erabiltzaile(Emaila)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-            """,
-                // 5. ErronkaInfo (ErronkaKud, pruebas 4.1 - 4.4 y estadísticas de retos)
-                """
-            CREATE TABLE IF NOT EXISTS ErronkaInfo (
-                id                INT PRIMARY KEY AUTO_INCREMENT,
-                SortuEmaila       VARCHAR(120) NOT NULL,
-                HartzaileEmaila   VARCHAR(120) NOT NULL,
-                data              BIGINT NOT NULL,
-                Hitza             VARCHAR(50) NOT NULL,
-                Onartu            TINYINT(1) NOT NULL DEFAULT 0,
-                SaiakeraKopurua   INT NOT NULL,
-                Egoera            VARCHAR(20) NOT NULL DEFAULT 'ZAIN',
-                Irabazi           TINYINT(1) NOT NULL DEFAULT 0,
-                EgindakoSaiakerak INT NOT NULL DEFAULT 0,
-                FOREIGN KEY (SortuEmaila) REFERENCES Erabiltzaile(Emaila),
-                FOREIGN KEY (HartzaileEmaila) REFERENCES Erabiltzaile(Emaila)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-            """,
-                // Modos base (alineados con EgunekoHitza, Lasterketa y Praktika)
-                "INSERT IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (1, 0, 6);",
-                "INSERT IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (2, 300, 6);",
-                "INSERT IGNORE INTO JokuModu (idModua, Denbora, SaiakeraKopuruMaximoa) VALUES (3, 0, 6);"
-        };
-
-        try (Statement st = conn.createStatement()) {
-            for (String sql : sqls) {
-                st.execute(sql);
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Errorea taulak sortzean: " + e.getMessage(), e);
+            throw new IllegalStateException(
+                    "Ezin izan da Wordle datu-basera konektatu. Egiaztatu MySQL martxan dagoela, " +
+                    "wordle datu-basea sortuta dagoela eta erabiltzaile/pasahitza zuzenak direla. " + e.getMessage(), e);
         }
     }
 
@@ -156,7 +72,7 @@ public class DBKS {
             parametroakJarri(ps, params);
             return ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Errorea execSQL exekutatzean: " + e.getMessage(), e);
+            throw new RuntimeException("Errorea SQL komandoa exekutatzean: " + e.getMessage(), e);
         }
     }
 
@@ -166,11 +82,8 @@ public class DBKS {
             parametroakJarri(ps, params);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    return keys.getInt(1);
-                }
+                return keys.next() ? keys.getInt(1) : -1;
             }
-            return -1;
         } catch (SQLException e) {
             throw new RuntimeException("Errorea INSERT exekutatzean: " + e.getMessage(), e);
         }
@@ -203,8 +116,9 @@ public class DBKS {
     }
 
     public int queryInt(String sql, int defaultValue, Object... params) {
-        Integer val = selectOne(sql, rs -> rs.getObject(1) == null ? null : rs.getInt(1), params);
-        return val != null ? val : defaultValue;
+        Integer value = selectOne(sql,
+                rs -> rs.getObject(1) == null ? null : rs.getInt(1), params);
+        return value != null ? value : defaultValue;
     }
 
     public String queryString(String sql, Object... params) {
@@ -214,7 +128,11 @@ public class DBKS {
     private void parametroakJarri(PreparedStatement ps, Object... params) throws SQLException {
         for (int i = 0; i < params.length; i++) {
             Object p = params[i];
-            if (p instanceof Date d) {
+            if (p instanceof java.sql.Date sqlDate) {
+                // DataEguna bezalako SQL DATE zutabeetarako.
+                ps.setDate(i + 1, sqlDate);
+            } else if (p instanceof Date d) {
+                // SQLko Data BIGINT zutabeekin bateragarria: epoch milisegundoak.
                 ps.setLong(i + 1, d.getTime());
             } else if (p instanceof Boolean b) {
                 ps.setBoolean(i + 1, b);
@@ -224,7 +142,7 @@ public class DBKS {
         }
     }
 
-    public void konexioaItxi() {
+    public synchronized void konexioaItxi() {
         try {
             if (conn != null && !conn.isClosed()) {
                 conn.close();
