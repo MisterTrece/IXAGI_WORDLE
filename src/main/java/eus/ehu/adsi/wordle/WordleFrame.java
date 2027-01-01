@@ -54,6 +54,7 @@ public class WordleFrame extends JFrame {
     private Timer countdownTimer;
     private int remainingSeconds;
     private boolean timedOut;
+    private boolean emaitzaGordeta = false;
     private KeyEventDispatcher keyDispatcher;
 
     public WordleFrame(Game game) {
@@ -582,17 +583,37 @@ public class WordleFrame extends JFrame {
         }
     }
 
+    /**
+     * Partidaren emaitza datu-basean gordetzen du.
+     * Erabiltzailearen emaila, saiakera kopurua eta
+     * asmatutako hitz kopurua bidaltzen ditu.
+     */
     private void notifyResult(boolean won) {
-        if (jokuModu == null) {
+
+        if (jokuModu == null || emaitzaGordeta) {
             return;
         }
-        int attemptsUsed = game.getAttempts().size();
-        int solvedWords = won ? 1 : 0;
-        String json3 = String.format(
-                "{\"irabazi\":%b,\"egindakoSaiakeraKopuru\":%d,\"asmatutakoHitzKopurua\":%d}",
-                won, attemptsUsed, solvedWords
-        );
-        Sistema.getInstance().gordeDatuak(json3, null, jokuModu.getIdModua(), new Date());
+
+        // Uneko erabiltzailearen emaila lortzen du.
+        String emaila = Sistema.getInstance().getUnekoEmaila();
+
+        if (emaila == null || emaila.isBlank()) {
+            System.out.println("Errorea: erabiltzailea ez dago identifikatuta.");
+            return;
+        }
+
+        int saiakerak = game.getAttempts().size();
+        int asmatutakoak = won ? 1 : 0;
+
+        // Partidan erabilitako denbora kalkulatzen du.
+        int erabilitakoDenbora = 0;
+        if (jokuModu.getIdModua() == 2) {
+            erabilitakoDenbora = Math.round(jokuModu.getDenbora()) - remainingSeconds;
+        }
+
+        String json3 = String.format("{\"irabazi\":%b," + "\"egindakoSaiakeraKopuru\":%d," + "\"asmatutakoHitzKopurua\":%d," + "\"denboraSeg\":%d}", won, saiakerak, asmatutakoak, erabilitakoDenbora);
+        Sistema.getInstance().gordeDatuak(json3, emaila, jokuModu.getIdModua(), new Date());
+        emaitzaGordeta = true;
     }
 
     private void resetGame() {

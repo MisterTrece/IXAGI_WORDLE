@@ -156,4 +156,9 @@ public class Sistema {
         String datuak = erabiltzaileKud.estatistikaGlobalJokalariakLortu(idModua);
         return datuak != null ? datuak : "{}";
     }
+    
+    /*Erabiltzaileak Lasterketa moduan jokatu duen egiaztatzen du.*/
+    public boolean lasterketaJokatutaDago(String email) {
+        return partidaKud.lasterketaJokatutaDago(email);
+    }
 }

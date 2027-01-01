@@ -80,24 +80,24 @@ public class WordleApp {
     /*Aukeratutako joko modua irekitzen du. Aurretik hasitako partida badago, haren egoera berreskuratzen du.*/
     private static void launchMode(Dictionary dictionary, int idModua) {
 
-        // Lasterketa moduan partida amaituta dagoen egiaztatzen du.
-        if (idModua == 2) {
+    	// Lasterketa moduan berriro jokatzea eragozten du.
+    	if (idModua == 2) {
 
-            PartidaEgoera aurrekoEgoera = partidak.get(2);
+    	    String emaila = Sistema.getInstance().getUnekoEmaila();
+    	    if (emaila == null || emaila.isBlank()) {
+    	        JOptionPane.showMessageDialog(null, "Erabiltzailea identifikatu behar da.", "Wordle", JOptionPane.WARNING_MESSAGE);
+    	        return;
+    	    }
 
-            if (lasterketaAmaituta || (aurrekoEgoera != null && aurrekoEgoera.amaitutaDago())) {
+    	    PartidaEgoera aurrekoEgoera = partidak.get(2);
 
-                lasterketaAmaituta = true;
-
-                JOptionPane.showMessageDialog(null,
-                        "Lasterketa partida dagoeneko amaitu da.",
-                        "Wordle",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
-
-                return;
-            }
-        }
+    	    // Memorian edo datu-basean partida amaituta dagoen egiaztatzen du.
+    	    if (lasterketaAmaituta || (aurrekoEgoera != null && aurrekoEgoera.amaitutaDago()) || Sistema.getInstance().lasterketaJokatutaDago(emaila)) {
+    	        lasterketaAmaituta = true;
+    	        JOptionPane.showMessageDialog(null, "Lasterketa moduan dagoeneko jokatu duzu.", "Wordle", JOptionPane.INFORMATION_MESSAGE);
+    	        return;
+    	    }
+    	}
 
         JokuModu modua = Sistema.getInstance().lortuJokuModua(idModua);
 
