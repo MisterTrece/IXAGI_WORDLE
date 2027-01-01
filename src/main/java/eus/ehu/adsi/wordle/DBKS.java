@@ -15,7 +15,7 @@ public final class DBKS {
 
     private static final String DEFAULT_DB_URL = System.getenv().getOrDefault(
             "WORDLE_DB_URL",
-            "jdbc:mysql://localhost:3306/wordle?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+            "jdbc:mysql://localhost:3306/wordle"
     );
     private static final String DEFAULT_USER = System.getenv().getOrDefault("WORDLE_DB_USER", "root");
     // Segurtasunagatik, pasahitza ingurune-aldagai batean jarri; hutsik utz daiteke lokala bada.
@@ -38,7 +38,22 @@ public final class DBKS {
         this.password = password;
         konektatu();
     }
+    
+    // Konexioaren aprobak egiteko
+    public static void main(String[] args) {
+        try {
+            Connection kon = DriverManager.getConnection(DEFAULT_DB_URL, DEFAULT_USER, DEFAULT_PASSWORD);
 
+            System.out.println("MySQL konexioa ondo egin da!");
+
+            kon.close();
+
+        } catch (SQLException e) {
+            System.out.println("Errorea MySQL-ekin konektatzean:");
+            e.printStackTrace();
+        }
+    }
+    
     public static synchronized DBKS getInstance() {
         if (instance == null) {
             instance = new DBKS(DEFAULT_DB_URL, DEFAULT_USER, DEFAULT_PASSWORD);
