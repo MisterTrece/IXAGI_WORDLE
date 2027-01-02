@@ -17,12 +17,12 @@ public class RegisterFrame extends JFrame {
     private static final Color FIELD_BG = new Color(205, 207, 205);
     private static final Color INK_BLACK = new Color(15, 15, 15);
 
-    private final JTextField usernameField;
-    private final JTextField emailField;
-    private final JTextField passwordField;
-    private final JTextField repeatPasswordField;
-    private final JTextField questionField;
-    private final JTextField answerField;
+    private final PlaceholderField usernameField;
+    private final PlaceholderField emailField;
+    private final PlaceholderField passwordField;
+    private final PlaceholderField repeatPasswordField;
+    private final PlaceholderField questionField;
+    private final PlaceholderField answerField;
 
     public RegisterFrame(Runnable onBack, Runnable onSuccess) {
         setTitle("Wordle - Erabiltzailea sortu");
@@ -112,22 +112,49 @@ public class RegisterFrame extends JFrame {
         createBtn.setContentAreaFilled(true);
         createBtn.setOpaque(true);
         createBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        
         createBtn.addActionListener(e -> {
-            // Delega en Sistema sin exigir campos obligatorios por ahora
-            Sistema.getInstance().erabiltzaileSortu(
-                    emailField.getText(),
-                    usernameField.getText(),
-                    "",
-                    new Date(),
-                    false,
-                    passwordField.getText(),
-                    questionField.getText(),
-                    answerField.getText()
+        	if (!passwordField.getRealText().equals(repeatPasswordField.getRealText())) {
+        	    JOptionPane.showMessageDialog(
+        	            this,
+        	            "Pasahitzak ez dira berdinak.",
+        	            "Errorea",
+        	            JOptionPane.ERROR_MESSAGE
+        	    );
+        	    return;
+        	}
+        	int kasua = Sistema.getInstance().erabiltzaileSortu(
+        	        emailField.getRealText(),
+        	        usernameField.getRealText(),
+        	        "",
+        	        new Date(),
+        	        false,
+        	        passwordField.getRealText(),
+        	        questionField.getRealText(),
+        	        answerField.getRealText()
             );
-            dispose();
-            if (onSuccess != null) {
-                onSuccess.run();
-            }
+            
+            if(kasua == 1){
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Datu guztiak bete behar dira.",
+                        "Errorea",
+                        JOptionPane.ERROR_MESSAGE
+                ); 
+            }else if(kasua==2){
+            	JOptionPane.showMessageDialog(
+                        this,
+                        "Email hau dagoeneko existitzen da.",
+                        "Errorea",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }else if(kasua==0) {
+            	Sistema.getInstance().setUnekoEmaila(emailField.getRealText());
+            	dispose();
+            	if (onSuccess != null) {
+                    onSuccess.run();
+                }
+            }         
         });
 
         formBox.add(title);
@@ -159,42 +186,25 @@ public class RegisterFrame extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private JTextField createEditableField(String placeholder, int width, int height) {
-        JTextField field = new JTextField(placeholder) {
-            private boolean showingPlaceholder = true;
+    private PlaceholderField createEditableField(String placeholder, int width, int height) {
 
-            {
-                setBackground(FIELD_BG);
-                setForeground(INK_BLACK);
-                setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
-                setBorder(BorderFactory.createCompoundBorder(
-                        new LineBorder(INK_BLACK, 2),
-                        BorderFactory.createEmptyBorder(0, 12, 0, 12)
-                ));
-                Dimension d = new Dimension(width, height);
-                setPreferredSize(d);
-                setMaximumSize(d);
-                setMinimumSize(d);
+        PlaceholderField field = new PlaceholderField(placeholder);
 
-                addFocusListener(new FocusAdapter() {
-                    @Override
-                    public void focusGained(FocusEvent e) {
-                        if (showingPlaceholder) {
-                            setText("");
-                            showingPlaceholder = false;
-                        }
-                    }
+        field.setBackground(FIELD_BG);
+        field.setForeground(INK_BLACK);
+        field.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
 
-                    @Override
-                    public void focusLost(FocusEvent e) {
-                        if (getText().isEmpty()) {
-                            setText(placeholder);
-                            showingPlaceholder = true;
-                        }
-                    }
-                });
-            }
-        };
+        field.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(INK_BLACK, 2),
+                BorderFactory.createEmptyBorder(0, 12, 0, 12)
+        ));
+
+        Dimension d = new Dimension(width, height);
+
+        field.setPreferredSize(d);
+        field.setMaximumSize(d);
+        field.setMinimumSize(d);
+
         return field;
     }
 
@@ -282,6 +292,41 @@ public class RegisterFrame extends JFrame {
         panel.setPreferredSize(d);
         panel.setMaximumSize(d);
         return panel;
+    }
+    
+    private class PlaceholderField extends JTextField {
+
+        private boolean showingPlaceholder = true;
+
+        public PlaceholderField(String placeholder) {
+            super(placeholder);
+
+            addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    if (showingPlaceholder) {
+                        setText("");
+                        showingPlaceholder = false;
+                    }
+                }
+
+                @Override
+                public void focusLost(FocusEvent e) {
+                    if (getText().isEmpty()) {
+                        setText(placeholder);
+                        showingPlaceholder = true;
+                    }
+                }
+                
+                public String getRealText() {
+                    return showingPlaceholder ? "" : getText();
+                }
+            });
+        }
+
+        public String getRealText() {
+            return showingPlaceholder ? "" : getText();
+        }
     }
 }
 

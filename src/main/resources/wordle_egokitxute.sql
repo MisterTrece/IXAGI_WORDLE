@@ -32,7 +32,6 @@ CREATE TABLE Erabiltzaile (
     Galdera VARCHAR(255) NOT NULL,
     Erantzuna VARCHAR(255) NOT NULL,
     PRIMARY KEY (Emaila),
-    UNIQUE KEY uq_erabiltzaile_izena (Izena),
     KEY idx_erabiltzaile_aktibo (Aktibo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

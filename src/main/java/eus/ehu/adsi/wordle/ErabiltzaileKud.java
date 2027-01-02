@@ -18,12 +18,26 @@ public class ErabiltzaileKud {
             String galdera,
             String erantzuna
     ) {
-        // TODO: implementar con DBKS
+        String sql = "INSERT INTO Erabiltzaile "
+                + "(Emaila, Izena, Abizena, KontuarenSorrera, Admin, Pasahitza, Galdera, Erantzuna) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+        DBKS.getInstance().execSQL(
+                sql,
+                emaila,
+                izena,
+                abizena,
+                kontuarenSorrera,
+                admin,
+                pasahitza,
+                galdera,
+                erantzuna
+        );
     }
 
     public boolean konprobatuErabiltzaile(String email) {
-        // TODO: implementar con DBKS
-        return false;
+        String sql = "SELECT * FROM Erabiltzaile WHERE Emaila = ?";
+        return DBKS.getInstance().exists(sql, email);
     }
 
     public Erabiltzaile bilatuErabiltzaile(String email) {

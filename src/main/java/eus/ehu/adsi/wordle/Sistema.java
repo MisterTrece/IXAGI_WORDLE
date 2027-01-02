@@ -104,7 +104,7 @@ public class Sistema {
 
     // --- Erabiltzaileak ---
 
-    public void erabiltzaileSortu(
+    public int erabiltzaileSortu(
             String emaila,
             String izena,
             String abizena,
@@ -114,9 +114,32 @@ public class Sistema {
             String galdera,
             String erantzuna
     ) {
-        erabiltzaileKud.erabiltzaileSortu(
-                emaila, izena, abizena, kontuarenSorrera, admin, pasahitza, galdera, erantzuna
+    	// konprobatu ez dagoela daturik hutsik
+        if (emaila.isBlank() || izena.isBlank() ||
+            pasahitza.isBlank() || galdera.isBlank() ||
+            erantzuna.isBlank()) {
+            return 1; // 1 = datu hutsak
+        }
+        // konprobatu emaila existitzen den jada
+    	if (erabiltzaileKud.konprobatuErabiltzaile(emaila)) {
+            return 2; // 2 = emaila existitzen da
+        }
+    	
+    	// Izenatik atera Izena eta Abizena
+    	izena = izena.trim();
+    	if (izena.contains(" ")) {
+    	    int pos = izena.indexOf(" ");
+    	    abizena = izena.substring(pos + 1).trim();
+    	    izena = izena.substring(0, pos);
+    	}
+    	
+    	// sortu erabiltzailea
+    	
+    	erabiltzaileKud.erabiltzaileSortu(
+                emaila, izena, abizena, kontuarenSorrera,
+                admin, pasahitza, galdera, erantzuna
         );
+    	return 0; // 0 = errorerik gabe
     }
 
     public void identifikatu(String emaila, String pasahitza) {
