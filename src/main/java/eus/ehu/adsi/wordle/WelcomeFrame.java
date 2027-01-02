@@ -36,10 +36,16 @@ public class WelcomeFrame extends JFrame {
         logo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JButton registerButton = createActionButton("Erregistratu");
-        registerButton.addActionListener(e -> this.onRegister.run());
+        registerButton.addActionListener(e -> {
+            this.dispose();
+            this.onRegister.run();
+        });
 
         JButton loginButton = createActionButton("Identifikatu");
-        loginButton.addActionListener(e -> this.onLogin.run());
+        loginButton.addActionListener(e -> {
+            this.dispose();
+            this.onLogin.run();
+        });
 
         root.add(avatar);
         root.add(Box.createVerticalStrut(26));
